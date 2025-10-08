@@ -1,14 +1,27 @@
 <?php
-include '../database.php';
+require_once '../database.php';
 
-$id = $_GET['id'] ?? null;
+$course_id = $_GET['id'];
 
-if ($id) {
-    $stmt = $conn->prepare("DELETE FROM courses WHERE course_id = ?");
-    $stmt->execute([$id]);
-    header("Location: ../index.php?deleted_course=1");
+// Check if any students are enrolled in this course
+$checkStmt = $conn->prepare("SELECT COUNT(*) FROM students WHERE course_id = ?");
+$checkStmt->execute([$course_id]);
+$count = $checkStmt->fetchColumn();
+
+if ($count > 0) {
+    echo "<script>
+        alert('Cannot delete course: Students are still enrolled.');
+        window.location.href = 'delete_course.php';
+    </script>";
     exit;
 }
 
-header("Location: ../index.php");
-exit;
+// Proceed with deletion
+$deleteStmt = $conn->prepare("DELETE FROM courses WHERE course_id = ?");
+$deleteStmt->execute([$course_id]);
+
+echo "<script>
+    
+    window.location.href = '../index.php';
+</script>";
+?>
